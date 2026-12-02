@@ -1,0 +1,158 @@
+{
+  "schema_version": "phase75-pp-direct-gbdt-baseline-contract-v1",
+  "phase": "Phase75",
+  "objective": "在Phase34六模型PP固定基准上建立只读取feature_*的Direct-GBDT，并与同一example_id上的H0和H0+DNN冻结预测比较",
+  "workflow_base_head": "85420f725e71ddc4997144a8d78c4e81b0f2b2a3",
+  "workflow_source_gbdt": {
+    "path": "workflows/patterndemand/phase73_direct_gbdt_baseline/gbdt.py",
+    "sha256": "258ceb5b2bb4afa208dbc13de787a3a0444515c891aa62d7a66043a5d474465f"
+  },
+  "workflow_source_phase74_core": {
+    "path": "workflows/patterndemand/phase74_tp_direct_gbdt_baseline/run.py",
+    "sha256": "1230d289d00cc7669fb9fd2f266a815dba997104cc6d2551e7156b49a6c2fc6b"
+  },
+  "result_dir": "experiment-results/phase75_pp_direct_gbdt_baseline",
+  "benchmark_classification": "target-open fixed benchmark; not fresh blind",
+  "execution": {
+    "device": "CPU only",
+    "gpu_required": false,
+    "network_required_during_experiment": false,
+    "raw_required": false,
+    "teacher_execution_permitted": false,
+    "pseudo_request_construction_permitted": false,
+    "h0_as_direct_input_permitted": false
+  },
+  "feature_contract": {
+    "allowed": "numeric columns beginning with feature_",
+    "forbidden": [
+      "h0_*",
+      "target_* as input",
+      "residual_*",
+      "complete requests",
+      "raw traces",
+      "teacher events"
+    ],
+    "constant_features": "removed using the 94-profile Phase34B development data without consulting Phase34D targets"
+  },
+  "target_contract": {
+    "training_labels": "Phase34B target_calls_by_12bin_json and target_logical_bytes_by_12bin_json",
+    "encoding": "independently for calls and bytes: log1p(total) plus log-smoothed 12-bin shares",
+    "outputs": 26,
+    "decoding": "nonnegative totals, softmax-normalized shares, then PP-bin consistency projection",
+    "pp_bin_edges_bytes": [
+      4096.0,
+      13777.246867516858,
+      46340.95001184158,
+      155871.75497763665,
+      524288.0,
+      1763487.5990421579,
+      5931641.601515722,
+      19951584.63713749,
+      67108864.0,
+      225726412.6773962,
+      759250124.9940125,
+      2553802833.553599,
+      8589934592.0
+    ]
+  },
+  "selection": {
+    "profiles": 94,
+    "folds": 5,
+    "fold_rule": "exact Phase34 profile-grouped hash rule; all rows derived from one profile remain together",
+    "seeds": [750001, 750101, 750201],
+    "objective": "minimum mean of 12-bin calls histogram WAPE and bytes histogram WAPE over all development phase observations from the three-seed out-of-fold ensemble",
+    "blind_prediction_ensemble": "arithmetic mean of decoded histograms from the selected candidate's 3 seeds x 5 folds",
+    "candidates": [
+      {
+        "candidate_id": "direct_gbdt_small",
+        "max_depth": 2,
+        "estimators": 40,
+        "learning_rate": 0.08,
+        "min_leaf": 72,
+        "row_subsample": 0.8,
+        "feature_fraction": 0.35,
+        "threshold_quantiles": [0.15, 0.30, 0.45, 0.60, 0.75, 0.90]
+      },
+      {
+        "candidate_id": "direct_gbdt_medium",
+        "max_depth": 2,
+        "estimators": 70,
+        "learning_rate": 0.06,
+        "min_leaf": 56,
+        "row_subsample": 0.8,
+        "feature_fraction": 0.5,
+        "threshold_quantiles": [0.10, 0.25, 0.40, 0.55, 0.70, 0.85]
+      },
+      {
+        "candidate_id": "direct_gbdt_deep",
+        "max_depth": 3,
+        "estimators": 70,
+        "learning_rate": 0.05,
+        "min_leaf": 48,
+        "row_subsample": 0.8,
+        "feature_fraction": 0.5,
+        "threshold_quantiles": [0.10, 0.25, 0.40, 0.55, 0.70, 0.85]
+      }
+    ]
+  },
+  "benchmark": {
+    "parallelism": "pp",
+    "profiles": 12,
+    "models": 6,
+    "parallel_sizes": [2, 4, 8],
+    "policies": ["mb1", "mb4", "mb16"],
+    "phases": ["prefill", "decode"],
+    "phase_rows_per_method": 1296,
+    "total_rows_per_method": 648,
+    "methods": ["h0", "h0_plus_dnn_residual", "direct_gbdt"],
+    "primary_metrics": ["12-bin calls histogram WAPE over phase observations", "12-bin bytes histogram WAPE over phase observations"],
+    "primary_aggregation": "sum absolute error over every observation and bin divided by the corresponding Hfull sum; never compare averaged histograms",
+    "secondary_metrics": "the original Phase34 evaluator metrics, including total calls/bytes WAPE and TV/EMD/cost, reproduced as an audit",
+    "slices": ["model", "policy", "parallel_size", "phase"]
+  },
+  "pinned_inputs": [
+    {
+      "name": "phase34b_pp_development",
+      "path": "experiment-results/phase34b_six_model_hfull_dataset/dataset/pp_six_model_development_examples.csv.gz",
+      "sha256": "9e4ae10567af74d57ecd4f5a78a482675e5c9ed930bca4346df83c1d9ba26d32",
+      "verify_manifest_directory": "experiment-results/phase34b_six_model_hfull_dataset"
+    },
+    {
+      "name": "phase34a_pp_blind_features",
+      "path": "experiment-results/phase34a_six_model_contract/dataset/pp_blind_confirmation_features.csv.gz",
+      "sha256": "9c1f79be2e794428666d325f90708b8967f29e783f7ede7d54f0c2a54172618b",
+      "verify_manifest_directory": "experiment-results/phase34a_six_model_contract"
+    },
+    {
+      "name": "phase34c_pp_frozen_predictions",
+      "path": "experiment-results/phase34c_six_model_target_free_training/pp/analysis/frozen_predictions.csv.gz",
+      "sha256": "4fc00d2f2378c065f29db74eb5c138455b99f4727802888a1eb4b71ab6e320bb",
+      "verify_manifest_directory": "experiment-results/phase34c_six_model_target_free_training/pp"
+    },
+    {
+      "name": "phase34d_hfull_targets",
+      "path": "experiment-results/phase34d_six_model_blind_evaluation/labels/phase34_blind_six_model_hfull_targets.csv.gz",
+      "sha256": "ebe0b83adcd94ca3a474d04f8ae7e8d5c32cba0121482f340e5c85ef6f5ab161",
+      "verify_manifest_directory": "experiment-results/phase34d_six_model_blind_evaluation"
+    },
+    {
+      "name": "phase34d_aggregate_metrics",
+      "path": "experiment-results/phase34d_six_model_blind_evaluation/analysis/aggregate_metrics.csv",
+      "sha256": "bce14bd53f4759ca5cc7ca50422bc40661d71c5e961dfd945d78820dd757f01a"
+    }
+  ],
+  "expected_counts": {
+    "development_rows": 10152,
+    "development_profiles": 94,
+    "development_train_rows": 8100,
+    "development_validation_rows": 2052,
+    "blind_feature_rows": 1296,
+    "blind_profiles": 12,
+    "h0_rows": 1296,
+    "h0_dnn_rows": 1296,
+    "pp_target_rows": 1296,
+    "models": 6,
+    "candidates": 3,
+    "ensemble_models": 15
+  }
+}

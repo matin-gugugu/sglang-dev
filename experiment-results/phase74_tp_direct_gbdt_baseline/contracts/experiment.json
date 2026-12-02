@@ -1,0 +1,202 @@
+{
+  "benchmark": {
+    "methods": [
+      "h0",
+      "h0_plus_dnn_residual",
+      "direct_gbdt"
+    ],
+    "models": 6,
+    "parallel_sizes": [
+      2,
+      4,
+      8
+    ],
+    "parallelism": "tp",
+    "phase_rows_per_method": 1296,
+    "phases": [
+      "prefill",
+      "decode"
+    ],
+    "policies": [
+      "latency",
+      "balanced",
+      "throughput"
+    ],
+    "primary_aggregation": "sum absolute error over every observation and bin divided by the corresponding Hfull sum; never compare averaged histograms",
+    "primary_metrics": [
+      "12-bin calls histogram WAPE over phase observations",
+      "12-bin bytes histogram WAPE over phase observations"
+    ],
+    "profiles": 12,
+    "secondary_metrics": "the original Phase34 evaluator metrics, including total calls/bytes WAPE and TV/EMD/cost, reproduced as an audit",
+    "slices": [
+      "model",
+      "policy",
+      "parallel_size",
+      "phase"
+    ],
+    "total_rows_per_method": 648
+  },
+  "benchmark_classification": "target-open fixed benchmark; not fresh blind",
+  "execution": {
+    "device": "CPU only",
+    "gpu_required": false,
+    "h0_as_direct_input_permitted": false,
+    "network_required_during_experiment": false,
+    "pseudo_request_construction_permitted": false,
+    "raw_required": false,
+    "teacher_execution_permitted": false
+  },
+  "expected_counts": {
+    "blind_feature_rows": 1296,
+    "blind_profiles": 12,
+    "candidates": 3,
+    "development_profiles": 94,
+    "development_rows": 10152,
+    "development_train_rows": 8100,
+    "development_validation_rows": 2052,
+    "ensemble_models": 15,
+    "h0_dnn_rows": 1296,
+    "h0_rows": 1296,
+    "models": 6,
+    "tp_target_rows": 1296
+  },
+  "feature_contract": {
+    "allowed": "numeric columns beginning with feature_",
+    "constant_features": "removed using the 94-profile Phase34B development data without consulting Phase34D targets",
+    "forbidden": [
+      "h0_*",
+      "target_* as input",
+      "residual_*",
+      "complete requests",
+      "raw traces",
+      "teacher events"
+    ]
+  },
+  "objective": "在Phase34六模型TP固定基准上建立只读取feature_*的Direct-GBDT，并与同一example_id上的H0和H0+DNN冻结预测比较",
+  "phase": "Phase74",
+  "pinned_inputs": [
+    {
+      "name": "phase34b_tp_development",
+      "path": "experiment-results/phase34b_six_model_hfull_dataset/dataset/tp_six_model_development_examples.csv.gz",
+      "sha256": "5366b9f09de5b74a0fd85ee196747acc6fe04fde1f97f866cc357e6ac86a1305",
+      "verify_manifest_directory": "experiment-results/phase34b_six_model_hfull_dataset"
+    },
+    {
+      "name": "phase34a_tp_blind_features",
+      "path": "experiment-results/phase34a_six_model_contract/dataset/tp_blind_confirmation_features.csv.gz",
+      "sha256": "84591e2b93562183292184829fe028961c063357a3e85108a9ca916b8076ea28",
+      "verify_manifest_directory": "experiment-results/phase34a_six_model_contract"
+    },
+    {
+      "name": "phase34c_tp_frozen_predictions",
+      "path": "experiment-results/phase34c_six_model_target_free_training/tp/analysis/frozen_predictions.csv.gz",
+      "sha256": "a2b4d04adc7a0311179fd46d805cfcf13cdc0382f5a89d8da632d0e2143a554d",
+      "verify_manifest_directory": "experiment-results/phase34c_six_model_target_free_training/tp"
+    },
+    {
+      "name": "phase34d_hfull_targets",
+      "path": "experiment-results/phase34d_six_model_blind_evaluation/labels/phase34_blind_six_model_hfull_targets.csv.gz",
+      "sha256": "ebe0b83adcd94ca3a474d04f8ae7e8d5c32cba0121482f340e5c85ef6f5ab161",
+      "verify_manifest_directory": "experiment-results/phase34d_six_model_blind_evaluation"
+    },
+    {
+      "name": "phase34d_aggregate_metrics",
+      "path": "experiment-results/phase34d_six_model_blind_evaluation/analysis/aggregate_metrics.csv",
+      "sha256": "bce14bd53f4759ca5cc7ca50422bc40661d71c5e961dfd945d78820dd757f01a"
+    }
+  ],
+  "result_dir": "experiment-results/phase74_tp_direct_gbdt_baseline",
+  "schema_version": "phase74-tp-direct-gbdt-baseline-contract-v1",
+  "selection": {
+    "blind_prediction_ensemble": "arithmetic mean of decoded histograms from the selected candidate's 3 seeds x 5 folds",
+    "candidates": [
+      {
+        "candidate_id": "direct_gbdt_small",
+        "estimators": 40,
+        "feature_fraction": 0.35,
+        "learning_rate": 0.08,
+        "max_depth": 2,
+        "min_leaf": 72,
+        "row_subsample": 0.8,
+        "threshold_quantiles": [
+          0.15,
+          0.3,
+          0.45,
+          0.6,
+          0.75,
+          0.9
+        ]
+      },
+      {
+        "candidate_id": "direct_gbdt_medium",
+        "estimators": 70,
+        "feature_fraction": 0.5,
+        "learning_rate": 0.06,
+        "max_depth": 2,
+        "min_leaf": 56,
+        "row_subsample": 0.8,
+        "threshold_quantiles": [
+          0.1,
+          0.25,
+          0.4,
+          0.55,
+          0.7,
+          0.85
+        ]
+      },
+      {
+        "candidate_id": "direct_gbdt_deep",
+        "estimators": 70,
+        "feature_fraction": 0.5,
+        "learning_rate": 0.05,
+        "max_depth": 3,
+        "min_leaf": 48,
+        "row_subsample": 0.8,
+        "threshold_quantiles": [
+          0.1,
+          0.25,
+          0.4,
+          0.55,
+          0.7,
+          0.85
+        ]
+      }
+    ],
+    "fold_rule": "exact Phase34 profile-grouped hash rule; all rows derived from one profile remain together",
+    "folds": 5,
+    "objective": "minimum mean of 12-bin calls histogram WAPE and bytes histogram WAPE over all development phase observations from the three-seed out-of-fold ensemble",
+    "profiles": 94,
+    "seeds": [
+      740001,
+      740101,
+      740201
+    ]
+  },
+  "target_contract": {
+    "decoding": "nonnegative totals, softmax-normalized shares, then TP-bin consistency projection",
+    "encoding": "independently for calls and bytes: log1p(total) plus log-smoothed 12-bin shares",
+    "outputs": 26,
+    "tp_bin_edges_bytes": [
+      4096.0,
+      10935.00808536091,
+      29192.969196022656,
+      77935.87748881834,
+      208063.83068357577,
+      555463.7868154458,
+      1482910.4003789285,
+      3958895.805178079,
+      10568983.798516529,
+      28215801.584674507,
+      75327152.94515504,
+      201099371.70470917,
+      536870912.0
+    ],
+    "training_labels": "Phase34B target_calls_by_12bin_json and target_logical_bytes_by_12bin_json"
+  },
+  "workflow_base_head": "85420f725e71ddc4997144a8d78c4e81b0f2b2a3",
+  "workflow_source_gbdt": {
+    "path": "workflows/patterndemand/phase73_direct_gbdt_baseline/gbdt.py",
+    "sha256": "258ceb5b2bb4afa208dbc13de787a3a0444515c891aa62d7a66043a5d474465f"
+  }
+}
