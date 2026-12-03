@@ -1,0 +1,173 @@
+{
+  "benchmark": {
+    "methods": [
+      "h0",
+      "h0_plus_dnn_residual",
+      "direct_gbdt",
+      "direct_mlp"
+    ],
+    "models": 6,
+    "parallelism": "pd",
+    "primary_aggregation": "sum absolute error over every observation and bin divided by the corresponding Hfull sum",
+    "primary_metrics": [
+      "12-bin calls histogram WAPE over profile-model observations",
+      "12-bin bytes histogram WAPE over profile-model observations"
+    ],
+    "profiles": 300,
+    "units_per_method": 1800
+  },
+  "benchmark_classification": "target-open fixed benchmark; not fresh blind",
+  "execution": {
+    "device": "CPU only",
+    "gpu_required": false,
+    "h0_as_direct_input_permitted": false,
+    "network_required_during_experiment": false,
+    "pseudo_request_construction_permitted": false,
+    "raw_required": false,
+    "teacher_execution_permitted": false
+  },
+  "expected_counts": {
+    "candidates": 3,
+    "combined_prediction_rows": 7200,
+    "direct_gbdt_rows": 1800,
+    "direct_mlp_rows": 1800,
+    "final_ensemble_models": 3,
+    "h0_dnn_rows": 1800,
+    "h0_rows": 1800,
+    "models": 6,
+    "per_bin_rows": 96,
+    "per_unit_rows": 7200,
+    "phase48_profiles": 1200,
+    "phase48_rows": 7200,
+    "phase48_train_rows": 5760,
+    "phase48_validation_rows": 1440,
+    "phase49_feature_rows": 1800,
+    "phase49_profiles": 300,
+    "phase50_target_rows": 1800
+  },
+  "feature_contract": {
+    "allowed": "the exact nonconstant numeric feature_* list used by Phase73 Direct-GBDT",
+    "forbidden": [
+      "h0_*",
+      "target_* as input",
+      "residual_*",
+      "complete requests",
+      "raw traces",
+      "teacher events"
+    ],
+    "normalization": "mean and standard deviation fitted only on Phase48 expanded_train during selection; refitted on all Phase48 rows only after candidate selection"
+  },
+  "frozen_sources": {
+    "phase73_gbdt": {
+      "path": "workflows/patterndemand/phase73_direct_gbdt_baseline/gbdt.py",
+      "sha256": "258ceb5b2bb4afa208dbc13de787a3a0444515c891aa62d7a66043a5d474465f"
+    },
+    "phase76_mlp": {
+      "path": "workflows/patterndemand/phase76_tp_direct_mlp_baseline/mlp.py",
+      "sha256": "7d39f81f7ed145c20f48fbaddeaa3340954fdca9bc03ae6196fa4c5ba1d150ef"
+    }
+  },
+  "objective": "在Phase50六模型纯PD固定基准上，以与Direct-GBDT相同的feature_*和26维直接目标编码训练Direct-MLP，并与冻结的Direct-GBDT及H0+DNN比较",
+  "phase": "Phase78",
+  "pinned_inputs": [
+    {
+      "name": "phase48_examples",
+      "path": "experiment-results/phase48_pd_six_model_expanded_training/dataset/pd_six_model_h0_residual_examples.csv.gz",
+      "sha256": "ae8ccbb9206e3c2e7cb6e4bafc6c60fcc99c5f11d203b91ad34ea788cbcd8bcd",
+      "verify_manifest_directory": "experiment-results/phase48_pd_six_model_expanded_training"
+    },
+    {
+      "name": "phase49_features",
+      "path": "experiment-results/phase49_pd_six_model_blind_prediction_freeze/dataset/pd_six_model_blind_target_free_features.csv.gz",
+      "sha256": "27d102ed887e835723efa357476f47f79b9a924232a02a65e95e76a1e0efd86f",
+      "verify_manifest_directory": "experiment-results/phase49_pd_six_model_blind_prediction_freeze"
+    },
+    {
+      "name": "phase49_predictions",
+      "path": "experiment-results/phase49_pd_six_model_blind_prediction_freeze/predictions/pd_six_model_blind_frozen_predictions.csv.gz",
+      "sha256": "db7278d2ca54f0f2a2c9f3170063e2530dde1b6fabf8a03b8ad827a4865eb402",
+      "verify_manifest_directory": "experiment-results/phase49_pd_six_model_blind_prediction_freeze"
+    },
+    {
+      "name": "phase73_pd_direct_gbdt_predictions",
+      "path": "experiment-results/phase73_direct_gbdt_baseline/predictions/phase50_direct_gbdt_predictions.csv.gz",
+      "sha256": "7959b3ec20b0be6d70a4b35b3a34323d807ad80719e554dab0ee32ab02313c0e",
+      "verify_manifest_directory": "experiment-results/phase73_direct_gbdt_baseline"
+    },
+    {
+      "name": "phase50_targets",
+      "path": "experiment-results/phase50_pd_six_model_blind_evaluation/labels/pd_six_model_blind_hfull_targets.csv.gz",
+      "sha256": "cfaee9add708ab0f4fc8757ed4cf778fba97b960ec2c4ee8dc4c8320875005ce",
+      "verify_manifest_directory": "experiment-results/phase50_pd_six_model_blind_evaluation"
+    }
+  ],
+  "result_dir": "experiment-results/phase78_pd_direct_mlp_baseline",
+  "schema_version": "phase78-pd-direct-mlp-baseline-contract-v1",
+  "selection": {
+    "blind_prediction_ensemble": "arithmetic mean of decoded histograms from the three final models",
+    "candidates": [
+      {
+        "batch_size": 512,
+        "candidate_id": "direct_mlp_w32_d1",
+        "depth": 1,
+        "learning_rate": 0.0015,
+        "max_epochs": 220,
+        "patience": 35,
+        "weight_decay": 0.0005,
+        "width": 32
+      },
+      {
+        "batch_size": 512,
+        "candidate_id": "direct_mlp_w64_d1",
+        "depth": 1,
+        "learning_rate": 0.001,
+        "max_epochs": 240,
+        "patience": 40,
+        "weight_decay": 0.0005,
+        "width": 64
+      },
+      {
+        "batch_size": 512,
+        "candidate_id": "direct_mlp_w64_d2",
+        "depth": 2,
+        "learning_rate": 0.0008,
+        "max_epochs": 260,
+        "patience": 45,
+        "weight_decay": 0.001,
+        "width": 64
+      }
+    ],
+    "final_refit": "three models on all 7200 Phase48 rows for the selected epoch count",
+    "objective": "minimum mean of validation 12-bin calls histogram WAPE and bytes histogram WAPE after averaging the three decoded seed predictions",
+    "seeds": [
+      780001,
+      780101,
+      780201
+    ],
+    "selected_epochs": "rounded median of the three validation-selected best epochs",
+    "training_role": "expanded_train",
+    "validation_role": "expanded_validation"
+  },
+  "target_contract": {
+    "decoding": "nonnegative totals, softmax-normalized shares, then the frozen PD-bin consistency projection",
+    "encoding": "identical to Direct-GBDT: independently for calls and bytes, log1p(total) plus log-smoothed 12-bin shares",
+    "outputs": 26,
+    "pd_bin_edges_bytes": [
+      4096.0,
+      13777.246867516858,
+      46340.95001184158,
+      155871.75497763665,
+      524288.0,
+      1763487.5990421579,
+      5931641.601515722,
+      19951584.63713749,
+      67108864.0,
+      225726412.6773962,
+      759250124.9940125,
+      2553802833.553599,
+      8589934592.0
+    ],
+    "training_labels": "Phase48 target_calls_bin_00..11 and target_logical_bytes_bin_00..11"
+  },
+  "workflow_base_head": "da94c413a372a6d7b61f99ff358e5205fa55757f"
+}

@@ -1,0 +1,189 @@
+{
+  "benchmark": {
+    "methods": [
+      "h0",
+      "h0_plus_dnn_residual",
+      "direct_gbdt",
+      "direct_mlp"
+    ],
+    "models": 6,
+    "parallel_sizes": [
+      2,
+      4,
+      8
+    ],
+    "parallelism": "tp",
+    "phase_rows_per_method": 1296,
+    "phases": [
+      "prefill",
+      "decode"
+    ],
+    "policies": [
+      "latency",
+      "balanced",
+      "throughput"
+    ],
+    "primary_aggregation": "sum absolute error over every observation and bin divided by the corresponding Hfull sum",
+    "primary_metrics": [
+      "12-bin calls histogram WAPE over phase observations",
+      "12-bin bytes histogram WAPE over phase observations"
+    ],
+    "profiles": 12
+  },
+  "benchmark_classification": "target-open fixed benchmark; not fresh blind",
+  "execution": {
+    "device": "CPU only",
+    "gpu_required": false,
+    "h0_as_direct_input_permitted": false,
+    "network_required_during_experiment": false,
+    "pseudo_request_construction_permitted": false,
+    "raw_required": false,
+    "teacher_execution_permitted": false
+  },
+  "expected_counts": {
+    "blind_feature_rows": 1296,
+    "blind_profiles": 12,
+    "candidates": 3,
+    "development_profiles": 94,
+    "development_rows": 10152,
+    "development_train_rows": 8100,
+    "development_validation_rows": 2052,
+    "direct_gbdt_rows": 1296,
+    "direct_mlp_rows": 1296,
+    "final_ensemble_models": 3,
+    "h0_dnn_rows": 1296,
+    "h0_rows": 1296,
+    "models": 6,
+    "tp_target_rows": 1296
+  },
+  "feature_contract": {
+    "allowed": "the exact nonconstant numeric feature_* list used by Phase74 Direct-GBDT",
+    "forbidden": [
+      "h0_*",
+      "target_* as input",
+      "residual_*",
+      "complete requests",
+      "raw traces",
+      "teacher events"
+    ],
+    "normalization": "mean and standard deviation fitted only on development_train during selection; refitted on all development rows only after candidate selection"
+  },
+  "frozen_sources": {
+    "phase73_gbdt": {
+      "path": "workflows/patterndemand/phase73_direct_gbdt_baseline/gbdt.py",
+      "sha256": "258ceb5b2bb4afa208dbc13de787a3a0444515c891aa62d7a66043a5d474465f"
+    },
+    "phase74_run": {
+      "path": "workflows/patterndemand/phase74_tp_direct_gbdt_baseline/run.py",
+      "sha256": "1230d289d00cc7669fb9fd2f266a815dba997104cc6d2551e7156b49a6c2fc6b"
+    }
+  },
+  "objective": "在Phase34六模型TP固定基准上，以与Direct-GBDT相同的feature_*和26维直接目标编码训练Direct-MLP，并与冻结的Direct-GBDT及H0+DNN比较",
+  "phase": "Phase76",
+  "pinned_inputs": [
+    {
+      "name": "phase34b_tp_development",
+      "path": "experiment-results/phase34b_six_model_hfull_dataset/dataset/tp_six_model_development_examples.csv.gz",
+      "sha256": "5366b9f09de5b74a0fd85ee196747acc6fe04fde1f97f866cc357e6ac86a1305",
+      "verify_manifest_directory": "experiment-results/phase34b_six_model_hfull_dataset"
+    },
+    {
+      "name": "phase34a_tp_blind_features",
+      "path": "experiment-results/phase34a_six_model_contract/dataset/tp_blind_confirmation_features.csv.gz",
+      "sha256": "84591e2b93562183292184829fe028961c063357a3e85108a9ca916b8076ea28",
+      "verify_manifest_directory": "experiment-results/phase34a_six_model_contract"
+    },
+    {
+      "name": "phase34c_tp_frozen_predictions",
+      "path": "experiment-results/phase34c_six_model_target_free_training/tp/analysis/frozen_predictions.csv.gz",
+      "sha256": "a2b4d04adc7a0311179fd46d805cfcf13cdc0382f5a89d8da632d0e2143a554d",
+      "verify_manifest_directory": "experiment-results/phase34c_six_model_target_free_training/tp"
+    },
+    {
+      "name": "phase74_tp_direct_gbdt_predictions",
+      "path": "experiment-results/phase74_tp_direct_gbdt_baseline/predictions/phase34_tp_direct_gbdt_predictions.csv.gz",
+      "sha256": "7c842420cd26bd57fb8db2f312d521c8ee4d1b5f5e15d841fa1007a8ca9dfc8c",
+      "verify_manifest_directory": "experiment-results/phase74_tp_direct_gbdt_baseline"
+    },
+    {
+      "name": "phase34d_hfull_targets",
+      "path": "experiment-results/phase34d_six_model_blind_evaluation/labels/phase34_blind_six_model_hfull_targets.csv.gz",
+      "sha256": "ebe0b83adcd94ca3a474d04f8ae7e8d5c32cba0121482f340e5c85ef6f5ab161",
+      "verify_manifest_directory": "experiment-results/phase34d_six_model_blind_evaluation"
+    },
+    {
+      "name": "phase34d_aggregate_metrics",
+      "path": "experiment-results/phase34d_six_model_blind_evaluation/analysis/aggregate_metrics.csv",
+      "sha256": "bce14bd53f4759ca5cc7ca50422bc40661d71c5e961dfd945d78820dd757f01a"
+    }
+  ],
+  "result_dir": "experiment-results/phase76_tp_direct_mlp_baseline",
+  "schema_version": "phase76-tp-direct-mlp-baseline-contract-v1",
+  "selection": {
+    "blind_prediction_ensemble": "arithmetic mean of decoded histograms from the three final models",
+    "candidates": [
+      {
+        "batch_size": 512,
+        "candidate_id": "direct_mlp_w32_d1",
+        "depth": 1,
+        "learning_rate": 0.0015,
+        "max_epochs": 220,
+        "patience": 35,
+        "weight_decay": 0.0005,
+        "width": 32
+      },
+      {
+        "batch_size": 512,
+        "candidate_id": "direct_mlp_w64_d1",
+        "depth": 1,
+        "learning_rate": 0.001,
+        "max_epochs": 240,
+        "patience": 40,
+        "weight_decay": 0.0005,
+        "width": 64
+      },
+      {
+        "batch_size": 512,
+        "candidate_id": "direct_mlp_w64_d2",
+        "depth": 2,
+        "learning_rate": 0.0008,
+        "max_epochs": 260,
+        "patience": 45,
+        "weight_decay": 0.001,
+        "width": 64
+      }
+    ],
+    "final_refit": "three models on all 10152 development rows for the selected epoch count",
+    "objective": "minimum mean of validation 12-bin calls histogram WAPE and bytes histogram WAPE after averaging the three decoded seed predictions",
+    "seeds": [
+      760001,
+      760101,
+      760201
+    ],
+    "selected_epochs": "rounded median of the three validation-selected best epochs",
+    "training_role": "development_train",
+    "validation_role": "development_validation"
+  },
+  "target_contract": {
+    "decoding": "nonnegative totals, softmax-normalized shares, then the frozen TP-bin consistency projection",
+    "encoding": "identical to Direct-GBDT: independently for calls and bytes, log1p(total) plus log-smoothed 12-bin shares",
+    "outputs": 26,
+    "tp_bin_edges_bytes": [
+      4096.0,
+      10935.00808536091,
+      29192.969196022656,
+      77935.87748881834,
+      208063.83068357577,
+      555463.7868154458,
+      1482910.4003789285,
+      3958895.805178079,
+      10568983.798516529,
+      28215801.584674507,
+      75327152.94515504,
+      201099371.70470917,
+      536870912.0
+    ],
+    "training_labels": "Phase34B target_calls_by_12bin_json and target_logical_bytes_by_12bin_json"
+  },
+  "workflow_base_head": "da94c413a372a6d7b61f99ff358e5205fa55757f"
+}

@@ -1,0 +1,181 @@
+{
+  "schema_version": "phase77-pp-direct-mlp-baseline-contract-v1",
+  "phase": "Phase77",
+  "objective": "在Phase34六模型PP固定基准上，以与Direct-GBDT相同的feature_*和26维直接目标编码训练Direct-MLP，并与冻结的Direct-GBDT及H0+DNN比较",
+  "workflow_base_head": "da94c413a372a6d7b61f99ff358e5205fa55757f",
+  "frozen_sources": {
+    "phase75_run": {
+      "path": "workflows/patterndemand/phase75_pp_direct_gbdt_baseline/run.py",
+      "sha256": "e4a02e5b2d2bb86657450f39623150bca940e0144b70922220d5fd89ec62bf2e"
+    },
+    "phase74_core": {
+      "path": "workflows/patterndemand/phase74_tp_direct_gbdt_baseline/run.py",
+      "sha256": "1230d289d00cc7669fb9fd2f266a815dba997104cc6d2551e7156b49a6c2fc6b"
+    },
+    "phase76_run": {
+      "path": "workflows/patterndemand/phase76_tp_direct_mlp_baseline/run.py",
+      "sha256": "53c7b4067238d77e1d60685f5e73b19b57a76e819dd81f288a8a3a03ef3c52cd"
+    },
+    "phase76_mlp": {
+      "path": "workflows/patterndemand/phase76_tp_direct_mlp_baseline/mlp.py",
+      "sha256": "7d39f81f7ed145c20f48fbaddeaa3340954fdca9bc03ae6196fa4c5ba1d150ef"
+    },
+    "phase73_gbdt": {
+      "path": "workflows/patterndemand/phase73_direct_gbdt_baseline/gbdt.py",
+      "sha256": "258ceb5b2bb4afa208dbc13de787a3a0444515c891aa62d7a66043a5d474465f"
+    }
+  },
+  "result_dir": "experiment-results/phase77_pp_direct_mlp_baseline",
+  "benchmark_classification": "target-open fixed benchmark; not fresh blind",
+  "execution": {
+    "device": "CPU only",
+    "gpu_required": false,
+    "network_required_during_experiment": false,
+    "raw_required": false,
+    "teacher_execution_permitted": false,
+    "pseudo_request_construction_permitted": false,
+    "h0_as_direct_input_permitted": false
+  },
+  "feature_contract": {
+    "allowed": "the exact nonconstant numeric feature_* list used by Phase75 Direct-GBDT",
+    "forbidden": [
+      "h0_*",
+      "target_* as input",
+      "residual_*",
+      "complete requests",
+      "raw traces",
+      "teacher events"
+    ],
+    "normalization": "mean and standard deviation fitted only on development_train during selection; refitted on all development rows only after candidate selection"
+  },
+  "target_contract": {
+    "training_labels": "Phase34B target_calls_by_12bin_json and target_logical_bytes_by_12bin_json",
+    "encoding": "identical to Direct-GBDT: independently for calls and bytes, log1p(total) plus log-smoothed 12-bin shares",
+    "outputs": 26,
+    "decoding": "nonnegative totals, softmax-normalized shares, then the frozen PP-bin consistency projection",
+    "pp_bin_edges_bytes": [
+      4096.0,
+      13777.246867516858,
+      46340.95001184158,
+      155871.75497763665,
+      524288.0,
+      1763487.5990421579,
+      5931641.601515722,
+      19951584.63713749,
+      67108864.0,
+      225726412.6773962,
+      759250124.9940125,
+      2553802833.553599,
+      8589934592.0
+    ]
+  },
+  "selection": {
+    "training_role": "development_train",
+    "validation_role": "development_validation",
+    "seeds": [770001, 770101, 770201],
+    "objective": "minimum mean of validation 12-bin calls histogram WAPE and bytes histogram WAPE after averaging the three decoded seed predictions",
+    "selected_epochs": "rounded median of the three validation-selected best epochs",
+    "final_refit": "three models on all 10152 development rows for the selected epoch count",
+    "blind_prediction_ensemble": "arithmetic mean of decoded histograms from the three final models",
+    "candidates": [
+      {
+        "candidate_id": "direct_mlp_w32_d1",
+        "width": 32,
+        "depth": 1,
+        "learning_rate": 0.0015,
+        "weight_decay": 0.0005,
+        "batch_size": 512,
+        "max_epochs": 220,
+        "patience": 35
+      },
+      {
+        "candidate_id": "direct_mlp_w64_d1",
+        "width": 64,
+        "depth": 1,
+        "learning_rate": 0.001,
+        "weight_decay": 0.0005,
+        "batch_size": 512,
+        "max_epochs": 240,
+        "patience": 40
+      },
+      {
+        "candidate_id": "direct_mlp_w64_d2",
+        "width": 64,
+        "depth": 2,
+        "learning_rate": 0.0008,
+        "weight_decay": 0.001,
+        "batch_size": 512,
+        "max_epochs": 260,
+        "patience": 45
+      }
+    ]
+  },
+  "benchmark": {
+    "parallelism": "pp",
+    "profiles": 12,
+    "models": 6,
+    "parallel_sizes": [2, 4, 8],
+    "policies": ["mb1", "mb4", "mb16"],
+    "phases": ["prefill", "decode"],
+    "phase_rows_per_method": 1296,
+    "methods": ["h0", "h0_plus_dnn_residual", "direct_gbdt", "direct_mlp"],
+    "primary_metrics": [
+      "12-bin calls histogram WAPE over phase observations",
+      "12-bin bytes histogram WAPE over phase observations"
+    ],
+    "primary_aggregation": "sum absolute error over every observation and bin divided by the corresponding Hfull sum"
+  },
+  "pinned_inputs": [
+    {
+      "name": "phase34b_pp_development",
+      "path": "experiment-results/phase34b_six_model_hfull_dataset/dataset/pp_six_model_development_examples.csv.gz",
+      "sha256": "9e4ae10567af74d57ecd4f5a78a482675e5c9ed930bca4346df83c1d9ba26d32",
+      "verify_manifest_directory": "experiment-results/phase34b_six_model_hfull_dataset"
+    },
+    {
+      "name": "phase34a_pp_blind_features",
+      "path": "experiment-results/phase34a_six_model_contract/dataset/pp_blind_confirmation_features.csv.gz",
+      "sha256": "9c1f79be2e794428666d325f90708b8967f29e783f7ede7d54f0c2a54172618b",
+      "verify_manifest_directory": "experiment-results/phase34a_six_model_contract"
+    },
+    {
+      "name": "phase34c_pp_frozen_predictions",
+      "path": "experiment-results/phase34c_six_model_target_free_training/pp/analysis/frozen_predictions.csv.gz",
+      "sha256": "4fc00d2f2378c065f29db74eb5c138455b99f4727802888a1eb4b71ab6e320bb",
+      "verify_manifest_directory": "experiment-results/phase34c_six_model_target_free_training/pp"
+    },
+    {
+      "name": "phase75_pp_direct_gbdt_predictions",
+      "path": "experiment-results/phase75_pp_direct_gbdt_baseline/predictions/phase34_pp_direct_gbdt_predictions.csv.gz",
+      "sha256": "17fd4c1ecb30b3cc1054790145da7d832ffecb09ebc833daa2cdb325978ad999",
+      "verify_manifest_directory": "experiment-results/phase75_pp_direct_gbdt_baseline"
+    },
+    {
+      "name": "phase34d_hfull_targets",
+      "path": "experiment-results/phase34d_six_model_blind_evaluation/labels/phase34_blind_six_model_hfull_targets.csv.gz",
+      "sha256": "ebe0b83adcd94ca3a474d04f8ae7e8d5c32cba0121482f340e5c85ef6f5ab161",
+      "verify_manifest_directory": "experiment-results/phase34d_six_model_blind_evaluation"
+    },
+    {
+      "name": "phase34d_aggregate_metrics",
+      "path": "experiment-results/phase34d_six_model_blind_evaluation/analysis/aggregate_metrics.csv",
+      "sha256": "bce14bd53f4759ca5cc7ca50422bc40661d71c5e961dfd945d78820dd757f01a"
+    }
+  ],
+  "expected_counts": {
+    "development_rows": 10152,
+    "development_train_rows": 8100,
+    "development_validation_rows": 2052,
+    "development_profiles": 94,
+    "blind_feature_rows": 1296,
+    "blind_profiles": 12,
+    "h0_rows": 1296,
+    "h0_dnn_rows": 1296,
+    "direct_gbdt_rows": 1296,
+    "direct_mlp_rows": 1296,
+    "pp_target_rows": 1296,
+    "models": 6,
+    "candidates": 3,
+    "final_ensemble_models": 3
+  }
+}
